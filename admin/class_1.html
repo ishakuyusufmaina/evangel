@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+.<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -9,13 +9,13 @@
   <title>STUDENT</title>
   <style>
     :root {
-      --primary: #9c3150;
-      --primary-hover: #842742;
-      --bg: #f7f6f4;
-      --card: #ffffff;
-      --text: #2f2d33;
-      --muted: #8a747a;
-      --border: #ece9e6;
+      --primary: #4f8cff;
+      --primary-hover: #3b6fd9;
+      --bg: #121212;
+      --card: #1e1e1e;
+      --text: #ffffff;
+      --muted: #aaaaaa;
+      --border: #2a2a2a;
     }
 
     body {
@@ -58,9 +58,9 @@
       display: inline-block;
       margin: 1rem 0.4rem 0;
       padding: 0.7rem 1.5rem;
-      background: #f6e8ec; border: 1px solid #e8cdd5;
-      color: #870b2d;
-      
+      background: var(--primary);
+      color: #fff;
+      border: none;
       border-radius: 8px;
       font-size: 1rem;
       cursor: pointer;
@@ -92,7 +92,7 @@
     }
 
     th {
-      background: #ece9e6;
+      background: #1a1a1a;
       font-weight: 600;
       color: var(--primary);
       text-transform: uppercase;
@@ -100,7 +100,7 @@
     }
 
     tr:hover td {
-      background: rgba(47,45,51,0.04);
+      background: rgba(255, 255, 255, 0.05);
     }
 
     /* Passport image */
@@ -110,7 +110,7 @@
       object-fit: cover;
       border-radius: 8px;
       border: 2px solid var(--border);
-      background: #ece9e6;
+      background: #222;
       padding: 2px;
       transition: transform 0.2s;
     }
@@ -187,10 +187,6 @@
     display: block;
   }
   </style>
-
-  <!-- Kauna brand theme -->
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@500;600&family=Roboto+Slab:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../brand.css">
 </head>
 <body>
   <h1>Students</h1>
@@ -227,20 +223,9 @@
   import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-analytics.js";
   import {getFirestore, writeBatch, deleteDoc, getDocs, getCountFromServer, collection, query, where, updateDoc, arrayUnion, doc, setDoc, getDoc, runTransaction} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
   import {getAuth, signOut, onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
-      /*const firebaseConfig = {
-  apiKey: "AIzaSyCm_DSZaYVQCt0ubBwRkE9nOTryJayxH0w",
-  authDomain: "school-in-the-box.firebaseapp.com",
-  projectId: "school-in-the-box",
-  storageBucket: "school-in-the-box.firebasestorage.app",
-  messagingSenderId: "596350496353",
-  appId: "1:596350496353:web:84c66c351700ddf0824420",
-  measurementId: "G-3MGCDH4FRF"
-}; */
-  
-  
-  const schoolId = "kauna";
+   
      // Replace with your Cloudinary details
-  const cloudName = "daktkkz2k"; // Replace with your Cloudinary cloud name
+  const cloudName = "dkpjczu0l"; // Replace with your Cloudinary cloud name
   const uploadPreset = "passport"; // Replace with your unsigned preset
   // const schoolId = "alhidayah";
   const app = initializeApp(firebaseConfig);
@@ -527,7 +512,7 @@ add.onclick = e=>{
   currentStudents["std"+lastN] = result;
 }
   
-   /*   printBtn.onclick = e=>{
+   /* printBtn.onclick = e=>{
         window.print();
     }*/
   saveBtn.onclick = async e=>{
@@ -680,12 +665,10 @@ add.onclick = e=>{
                 upStd.class = classSelect.value.toLowerCase();
                 upStd.id = student.id;
                 
-                console.log(student);
-				student.name ??="";
+                console.log(student.name);
                 upStd.names = student.name.trim().split(" ").map(n=>n.toLowerCase());
                 upStd.name = student.name.toLowerCase();
-				student.gender ??="";
-                upStd.gender = student.gender?.toLowerCase();
+                upStd.gender = student.gender.toLowerCase();
                 student.religion??="";
                 upStd.religion = student.religion.toLowerCase();
                 delete stds[id] 
