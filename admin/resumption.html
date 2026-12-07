@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#003366">
+  <script src="../config.js"></script>
+  <script src="../batch2.js"></script>
+  <title>Resumption Dates</title>
+<style>
+  :root{--navy:#003366;--navy-d:#002447;--indigo:#3f51b5;--indigo-d:#303f9f;--green:#4caf50;--green-d:#388e3c;--red:#d32f2f;--bg:#f4f6f9;--line:#e6eaf2;--muted:#6b7280}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:radial-gradient(1100px 380px at 50% -120px,#dfe6f7,transparent),var(--bg);color:#333;min-height:100vh}
+  header{background:linear-gradient(135deg,var(--navy),var(--navy-d));color:#fff;padding:18px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;box-shadow:0 4px 18px rgba(0,36,71,.35)}
+  header strong{font-size:1.1rem;margin-right:auto;text-transform:uppercase;letter-spacing:.05em}
+  header a{color:#fff;text-decoration:none;font-weight:600;font-size:.9rem;padding:8px 16px;border:1px solid rgba(255,255,255,.4);border-radius:99px}
+  header a:hover{background:rgba(255,255,255,.14)}
+  main{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+  h1{color:var(--indigo);font-size:1.7rem;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:.95rem;line-height:1.5;margin-bottom:24px}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px 20px;margin-bottom:20px;box-shadow:0 1px 2px rgba(16,24,40,.05),0 6px 20px rgba(16,24,40,.06)}
+  label{display:block;font-weight:600;font-size:.9rem;color:var(--indigo-d);margin-bottom:8px}
+  select,input[type="date"]{width:100%;padding:12px 14px;font-size:1rem;font-family:inherit;border:1px solid var(--line);border-radius:10px;background:#fff;color:#333}
+  select:focus,input:focus{outline:2px solid var(--indigo);outline-offset:2px}
+  .term{padding:16px 0;border-top:1px solid var(--line)}
+  .term:first-child{border-top:none;padding-top:4px}
+  .term-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .term-head span:first-child{font-weight:700;color:var(--indigo-d);text-transform:capitalize}
+  .preview{font-size:.85rem;color:var(--muted)}
+  .preview.set{color:var(--green-d);font-weight:600}
+  .clear{background:none;border:none;color:var(--red);font-size:.82rem;cursor:pointer;padding:0;margin-top:6px;font-weight:600}
+  .clear:hover{text-decoration:underline}
+  .actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+  button.primary{padding:12px 26px;background:var(--green);color:#fff;border:none;border-radius:8px;font-weight:bold;font-size:1rem;cursor:pointer;transition:background .25s,transform .1s}
+  button.primary:hover{background:var(--green-d)}
+  button.primary:active{transform:scale(.97)}
+  button.primary:disabled{opacity:.6;cursor:default}
+  #status{font-size:.92rem;font-weight:600}
+  #status.ok{color:var(--green-d)}
+  #status.err{color:var(--red)}
+  .hidden{display:none}
+  @media(prefers-color-scheme:dark){
+    :root{color-scheme:dark;--bg:#0f1420;--line:#262f45;--muted:#9aa0b4}
+    body{background:radial-gradient(1100px 380px at 50% -120px,#1c2650,transparent),var(--bg);color:#d7dcea}
+    header{background:linear-gradient(135deg,#0b1222,#070c18)}
+    h1{color:#9fa8da}
+    label,.term-head span:first-child{color:#c5cae9}
+    .panel{background:#171d2e;box-shadow:0 1px 2px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.35)}
+    select,input[type="date"]{background:#1b2236;color:#d7dcea}
+    .preview.set,#status.ok{color:#81c784}
+  }
+</style>
+</head>
+<body>
+  <header>
+    <strong id="sname">School Admin</strong>
+    <a href="admin.html">&larr; Back to admin</a>
+  </header>
+
+  <main>
+    <h1>Resumption Dates</h1>
+    <p class="sub">Set the resumption date for each term of a session. The date you set for a term is the one printed on the report cards of that term. A term left empty shows "TO BE ANNOUNCED".</p>
+
+    <div class="panel">
+      <label for="sessionSelect">Session</label>
+      <select id="sessionSelect"><option value="">Loading sessions…</option></select>
+    </div>
+
+    <div class="panel hidden" id="termsPanel">
+      <div id="terms"></div>
+      <div class="actions">
+        <button class="primary" id="saveBtn">Save dates</button>
+        <span id="status" role="status"></span>
+      </div>
+    </div>
+  </main>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-firestore.js";
+  import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.4.0/firebase-auth.js";
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const schoolId = "evangel";
+  const terms = ["first term", "second term", "third term"];
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  try { if (typeof schoolName === "string") document.getElementById("sname").textContent = schoolName; } catch (e) {}
+
+  const sessionSelect = document.getElementById("sessionSelect");
+  const termsPanel = document.getElementById("termsPanel");
+  const termsBox = document.getElementById("terms");
+  const saveBtn = document.getElementById("saveBtn");
+  const statusEl = document.getElementById("status");
+
+  let resumptions = {};
+
+  function resKey(year, term) {
+    return String(year).replaceAll(" ", "").replaceAll("/", "").replaceAll(",", "") + "_" + term;
+  }
+
+  function pretty(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return "Not set";
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const days = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+    return `${days[d.getDay()]}, ${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+  }
+
+  function setStatus(msg, cls) {
+    statusEl.textContent = msg || "";
+    statusEl.className = cls || "";
+  }
+
+  function renderTerms() {
+    const year = sessionSelect.value;
+    termsBox.innerHTML = "";
+    if (!year) { termsPanel.classList.add("hidden"); return; }
+    termsPanel.classList.remove("hidden");
+    setStatus("");
+    terms.forEach((name, i) => {
+      const val = resumptions[resKey(year, i)] || "";
+      const div = document.createElement("div");
+      div.className = "term";
+      div.innerHTML = `
+        <div class="term-head"><span>${name}</span><span class="preview ${val ? "set" : ""}">${pretty(val)}</span></div>
+        <input type="date" id="d${i}" value="${val}" aria-label="Resumption date for ${name}">
+        <button type="button" class="clear">Clear</button>`;
+      termsBox.appendChild(div);
+      const input = div.querySelector("input");
+      const pv = div.querySelector(".preview");
+      input.oninput = () => {
+        pv.textContent = pretty(input.value);
+        pv.classList.toggle("set", !!input.value);
+        setStatus("");
+      };
+      div.querySelector(".clear").onclick = () => { input.value = ""; input.oninput(); };
+    });
+  }
+
+  saveBtn.onclick = async () => {
+    const year = sessionSelect.value;
+    if (!year) return;
+    saveBtn.disabled = true;
+    setStatus("Saving…");
+    try {
+      const data = {};
+      terms.forEach((_, i) => {
+        const v = document.getElementById("d" + i).value;
+        data[resKey(year, i)] = v ? v : deleteField();
+      });
+      await setDoc(doc(db, schoolId, "resumption"), data, { merge: true });
+      terms.forEach((_, i) => {
+        const v = document.getElementById("d" + i).value;
+        if (v) resumptions[resKey(year, i)] = v; else delete resumptions[resKey(year, i)];
+      });
+      setStatus("Saved.", "ok");
+    } catch (e) {
+      console.error(e);
+      setStatus("Could not save: " + e.message, "err");
+    }
+    saveBtn.disabled = false;
+  };
+
+  sessionSelect.onchange = renderTerms;
+
+  async function init() {
+    const sessDoc = await getDoc(doc(db, schoolId, "sessions"));
+    sessionSelect.innerHTML = '<option value="">-select session-</option>';
+    if (sessDoc.exists()) {
+      const list = (sessDoc.data().sessions || []).slice().sort((a, b) => b.no - a.no);
+      const years = [...new Set(list.map(s => s.year))];
+      years.forEach((y, i) => {
+        const opt = document.createElement("option");
+        opt.value = y;
+        opt.textContent = y;
+        if (i === 0) opt.selected = true;
+        sessionSelect.appendChild(opt);
+      });
+    }
+    const rDoc = await getDoc(doc(db, schoolId, "resumption"));
+    resumptions = rDoc.exists() ? rDoc.data() : {};
+    renderTerms();
+  }
+
+  onAuthStateChanged(auth, user => {
+    if (!user) { window.location.href = "../signin.html"; return; }
+    init().catch(e => { console.error(e); setStatus("Could not load data: " + e.message, "err"); });
+  });
+</script>
+</body>
+</html>

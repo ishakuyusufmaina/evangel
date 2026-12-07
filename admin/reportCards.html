@@ -215,8 +215,38 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
     await loadPositions();
   }
   
+  // ---- Resumption date (managed in resumption.html) ----
+  const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+  let resumptionData = {};
+  function resKey(year, term){
+    return String(year).replaceAll(" ","").replaceAll("/","").replaceAll(",","") + "_" + term;
+  }
+  async function loadResumption(){
+    try {
+      const snap = await getDoc(doc(db, schoolId, "resumption"));
+      resumptionData = snap.exists() ? snap.data() : {};
+    } catch(e) {
+      console.error(e.message);
+      resumptionData = {};
+    }
+  }
+  // returns {day, month, year, html} for the selected session/term
+  function getResumption(){
+    const opt = sessionSelect.options[sessionSelect.selectedIndex];
+    const year = sessionSelect.value.split(",")[0].trim();
+    const term = opt.getAttribute("data-term");
+    const iso = resumptionData[resKey(year, term)];
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return {day: "", month: "", year: "", html: "TO BE ANNOUNCED"};
+    const day = Number(m[3]), month = MONTHS[Number(m[2]) - 1], yr = Number(m[1]);
+    const lastTwo = day % 100, last = day % 10;
+    const suf = (lastTwo >= 11 && lastTwo <= 13) ? "th" : (last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th");
+    return {day, month, year: yr, html: `${day}<sup>${suf}</sup> ${month}, ${yr}`};
+  }
+
   async function loadPositions(){
     container.innerHTML = "";
+    await loadResumption();
     await loadStudents();
     if (!students) return;
     //selected session index
@@ -322,7 +352,7 @@ let teachersDoc = await getDoc(doc(db, schoolId, "teachers"));
       </tr>
       <tr>    
       <td>SESSION: ${sessionSelect.value.split(",")[0]}</td>
-      <td>RESUMPTION: <strong><time>7<sup>th</sup> SEPTEMBER, 2026</time></strong></td>
+      <td>RESUMPTION: <strong><time>${getResumption().html}</time></strong></td>
       </tr>
       <tr>
       <td>NO: IN CLASS: ${students.length}</td>      
